@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"io"
 	"net"
-	"os"
 	"sync"
 )
 
@@ -67,13 +66,7 @@ func (b *LocalBridge) handleConn(client net.Conn) {
 		defer upstream.Close()
 		pipeStreams(client, upstream)
 	case "pipe":
-		// On Windows, named pipes (\\.\pipe\...) open via os.OpenFile(O_RDWR).
-		f, err := os.OpenFile(b.TargetAddr, os.O_RDWR, 0)
-		if err != nil {
-			return
-		}
-		defer f.Close()
-		pipeStreams(client, f)
+		bridgePipe(client, b.TargetAddr)
 	default:
 		return
 	}
