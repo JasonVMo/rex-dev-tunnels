@@ -4,6 +4,8 @@ go_library(
     name = "rex_dev_tunnel_lib",
     srcs = [
         "bridge.go",
+        "bridge_unix.go",
+        "bridge_windows.go",
         "cli.go",
         "devtunnel.go",
         "install.go",
@@ -24,7 +26,10 @@ go_binary(
 
 go_test(
     name = "rex_dev_tunnel_test",
-    srcs = ["rex_dev_tunnel_test.go"],
+    srcs = [
+        "bridge_windows_test.go",
+        "rex_dev_tunnel_test.go",
+    ],
     embed = [":rex_dev_tunnel_lib"],
 )
 

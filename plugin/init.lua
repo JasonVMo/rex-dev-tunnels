@@ -7,6 +7,11 @@ local function trim(s)
   return (tostring(s or ""):gsub("^%s+", ""):gsub("%s+$", ""))
 end
 
+local function local_transport(transport)
+  if transport == "named_pipe" then return "pipe" end
+  if transport == "pipe" or transport == "unix" then return transport end
+end
+
 local function exists(path)
   local f = io.open(path, "r")
   if f then f:close() return true end
@@ -106,9 +111,10 @@ function M.setup(opts)
     local wanted = IS_WINDOWS and "pipe" or "unix"
     local fb_tr, fb_addr
     for _, l in ipairs(status.listeners or {}) do
-      if (l.transport == "unix" or l.transport == "pipe") and l.addresses and l.addresses[1] then
-        if l.transport == wanted and l.primary then return l.transport, l.addresses[1] end
-        if not fb_addr then fb_tr, fb_addr = l.transport, l.addresses[1] end
+      local transport = local_transport(l.transport)
+      if transport and l.addresses and l.addresses[1] then
+        if transport == wanted and l.primary then return transport, l.addresses[1] end
+        if not fb_addr then fb_tr, fb_addr = transport, l.addresses[1] end
       end
     end
     if fb_addr then return fb_tr, fb_addr end
@@ -124,7 +130,7 @@ function M.setup(opts)
     for _, c in ipairs((res and res.clients) or {}) do
       if c.client_id == ctx.client_id then
         local p = c.principal or {}
-        if p.transport and p.transport ~= "unix" and p.transport ~= "pipe" then
+        if p.transport and not local_transport(p.transport) then
           error("devtunnel: run this action from a local Rex client, not a remote session", 0)
         end
         return
